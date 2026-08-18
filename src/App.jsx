@@ -257,17 +257,20 @@ function makeNodeFactory(isConnected) {
     const mat = new THREE.MeshPhongMaterial({
       color: baseColor,
       transparent: true,
-      opacity: isBrain ? 0.36 : 0.24,
+      opacity: isBrain ? 0.88 : 0.82,
       emissive: baseColor,
-      emissiveIntensity: isBrain ? 0.42 : 0.08,
+      emissiveIntensity: isBrain ? 0.4 : 0.06,
       depthWrite: false,
       shininess: 30,
     })
     group.add(new THREE.Mesh(geo, mat))
 
+    const FONT = "'Cormorant Garamond', serif"
+
     /* Name */
-    const nameT = new SpriteText(node.name, isBrain ? 4 : 3.2)
-    nameT.color = '#efe8de'
+    const nameT = new SpriteText(node.name, isBrain ? 5 : 4)
+    nameT.color = '#f4efe6'
+    nameT.fontFace = FONT
     nameT.fontWeight = '600'
     nameT.backgroundColor = false
     nameT.material.depthTest = false
@@ -277,13 +280,14 @@ function makeNodeFactory(isConnected) {
 
     /* Short description */
     if (node.sub) {
-      const subT = new SpriteText(node.sub, isBrain ? 2.2 : 1.5)
-      subT.color = '#c4a080'
-      subT.fontWeight = '400'
+      const subT = new SpriteText(node.sub, isBrain ? 2.4 : 1.9)
+      subT.color = '#d6b896'
+      subT.fontFace = FONT
+      subT.fontWeight = '500'
       subT.backgroundColor = false
       subT.material.depthTest = false
       subT.renderOrder = 999
-      subT.position.y = isBrain ? -3 : -2.5
+      subT.position.y = isBrain ? -4 : -3
       group.add(subT)
     }
 
@@ -295,6 +299,7 @@ function BuildSection() {
   const [connected, setConnected] = useState(false)
   const containerRef = useRef(null)
   const graphRef = useRef(null)
+  const connectedRef = useRef(false)
 
   /* Initialise the 3D force graph once */
   useEffect(() => {
@@ -311,18 +316,20 @@ function BuildSection() {
       .nodeThreeObject(makeNodeFactory(false))
       .onNodeClick(node => {
         if (node.group === 'brain') return
-        /* Rotate the system so the clicked node faces the camera */
+        /* Rotate the whole system so the clicked node faces the camera */
+        graph.controls().autoRotate = false
         const nx = node.x || 0, ny = node.y || 0, nz = node.z || 0
-        const r = Math.sqrt(nx * nx + nz * nz) || 1
-        const camDist = 170
-        const ratio = camDist / r
+        const r = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1
+        const ux = nx / r, uy = ny / r, uz = nz / r
+        const dist = 150
         graph.cameraPosition(
-          { x: nx * ratio, y: ny * ratio * 0.25 + 15, z: nz * ratio },
-          { x: 0, y: 0, z: 0 },
-          1200
+          { x: -ux * dist, y: -uy * dist * 0.5 + 15, z: -uz * dist },
+          { x: nx * 0.5, y: ny * 0.5, z: nz * 0.5 },
+          1000
         )
       })
       .onBackgroundClick(() => {
+        graph.controls().autoRotate = true
         graph.zoomToFit(800, 50)
       })
       .linkColor(() => 'rgba(90,138,106,0.3)')
@@ -335,12 +342,29 @@ function BuildSection() {
       .d3VelocityDecay(0.3)
       .graphData({ nodes: [...SILO_NODES], links: [] })
 
+    /* Keep nodes tightly clustered (weak repulsion + strong centre pull) */
+    graph.d3Force('charge').strength(-15)
+    graph.d3Force('center').strength(1.0)
+    graph.d3Force('link').distance(35)
+
     graph.controls().autoRotate = true
     graph.controls().autoRotateSpeed = 0.15
     graph.controls().enableDamping = true
 
     /* Zoom to fit all nodes once settled */
     setTimeout(() => graph.zoomToFit(800, 60), 1200)
+
+    /* Re-render nodes once the serif webfont is loaded (canvas text) */
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        const g = graphRef.current
+        if (g) {
+          g.nodeThreeObject(makeNodeFactory(connectedRef.current))
+          const d = g.graphData()
+          g.graphData({ nodes: [...d.nodes], links: [...d.links] })
+        }
+      })
+    }
 
     graphRef.current = graph
 
@@ -360,6 +384,7 @@ function BuildSection() {
 
   /* Toggle: connect / disconnect — brain only appears with EBN */
   useEffect(() => {
+    connectedRef.current = connected
     const g = graphRef.current
     if (!g) return
     g.nodeThreeObject(makeNodeFactory(connected))
