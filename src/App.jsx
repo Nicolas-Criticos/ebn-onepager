@@ -238,13 +238,15 @@ const BRAIN_NODE = { id:'brain', name:'EBN System Brain', group:'brain', val:28,
   sub:'The intelligence layer' }
 const GRAPH_LINKS = SILO_NODES.map(n => ({ source: n.id, target: 'brain' }))
 
-/* Fixed ring layout — static, everything visible upfront (3D drag is just a bonus) */
-const RING_R = 55
+/* Fixed sphere layout — static 3D constellation (3D drag is just a bonus) */
+const SPHERE_R = 55
 SILO_NODES.forEach((n, i) => {
-  const a = (i / SILO_NODES.length) * Math.PI * 2 - Math.PI / 2
-  n.x = Math.cos(a) * RING_R
-  n.y = Math.sin(a) * RING_R * 0.85
-  n.z = (i % 3 - 1) * 6
+  const y = 1 - (i / (SILO_NODES.length - 1)) * 2        // -1..1
+  const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y))
+  const theta = i * 2.399963                               // golden angle
+  n.x = Math.cos(theta) * radiusAtY * SPHERE_R
+  n.y = y * SPHERE_R
+  n.z = Math.sin(theta) * radiusAtY * SPHERE_R
   n.fx = n.x; n.fy = n.y; n.fz = n.z
 })
 BRAIN_NODE.x = 0; BRAIN_NODE.y = 0; BRAIN_NODE.z = 0
@@ -323,12 +325,12 @@ function BuildSection() {
         const r = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1
         const dist = 150
         graph.cameraPosition(
-          { x: -nx / r * dist, y: -ny / r * dist * 0.4 + 12, z: -nz / r * dist },
-          { x: nx * 0.5, y: ny * 0.5, z: nz * 0.5 },
+          { x: nx / r * dist, y: ny / r * dist + 8, z: nz / r * dist },
+          { x: 0, y: 0, z: 0 },
           900
         )
       })
-      .onBackgroundClick(() => graph.zoomToFit(800, 60))
+      .onBackgroundClick(() => graph.zoomToFit(800, 30))
       .linkColor(() => 'rgba(90,138,106,0.35)')
       .linkWidth(1.2)
       .linkDirectionalParticles(0)
@@ -341,7 +343,7 @@ function BuildSection() {
     graph.controls().enableDamping = true
 
     /* Frame everything up front — no interaction needed to read */
-    setTimeout(() => graph.zoomToFit(800, 60), 600)
+    setTimeout(() => graph.zoomToFit(800, 30), 600)
 
     /* Re-render once the serif webfont is loaded (canvas text) */
     if (document.fonts && document.fonts.ready) {
@@ -382,7 +384,7 @@ function BuildSection() {
       g.graphData({ nodes: [...SILO_NODES], links: [] })
       g.linkDirectionalParticles(0)
     }
-    setTimeout(() => g.zoomToFit(800, 60), 500)
+    setTimeout(() => g.zoomToFit(800, 30), 500)
   }, [connected])
 
   return (
