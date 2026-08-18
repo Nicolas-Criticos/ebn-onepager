@@ -253,10 +253,12 @@ BRAIN_NODE.x = 0; BRAIN_NODE.y = 0; BRAIN_NODE.z = 0
 BRAIN_NODE.fx = 0; BRAIN_NODE.fy = 0; BRAIN_NODE.fz = 0
 
 /* Solid bubble with heading + subtitle rendered on it */
-function makeNodeFactory() {
+function makeNodeFactory(selectedId) {
   return (node) => {
     const group = new THREE.Group()
     const isBrain = node.group === 'brain'
+    const isSelected = selectedId != null && selectedId === node.id
+    const isDimmed = selectedId != null && !isSelected
     const r = isBrain ? 24 : 18
     const baseColor = isBrain ? '#2d5a40' : (node.color || '#b87333')
 
@@ -264,7 +266,7 @@ function makeNodeFactory() {
     const mat = new THREE.MeshPhongMaterial({
       color: baseColor,
       transparent: true,
-      opacity: 0.94,
+      opacity: isDimmed ? 0.35 : 0.94,
       emissive: baseColor,
       emissiveIntensity: isBrain ? 0.32 : 0.06,
       depthWrite: false,
@@ -273,24 +275,33 @@ function makeNodeFactory() {
     group.add(new THREE.Mesh(geo, mat))
 
     const FONT = "'Cormorant Garamond', serif"
+    const textOpacity = isDimmed ? 0.15 : 1
 
-    const nameT = new SpriteText(node.name, isBrain ? 4.8 : 4.2)
-    nameT.color = '#f6f1e8'
+    const nameT = new SpriteText(node.name, isBrain ? 5 : 4.4)
+    nameT.color = '#ffffff'
+    nameT.strokeColor = '#0a1a10'
+    nameT.strokeWidth = 3
     nameT.fontFace = FONT
     nameT.fontWeight = '600'
     nameT.backgroundColor = false
     nameT.material.depthTest = false
+    nameT.material.transparent = true
+    nameT.material.opacity = textOpacity
     nameT.renderOrder = 999
     nameT.position.y = isBrain ? 6 : 4.5
     group.add(nameT)
 
     if (node.sub) {
-      const subT = new SpriteText(node.sub, isBrain ? 2.6 : 2.3)
-      subT.color = '#e6c9a3'
+      const subT = new SpriteText(node.sub, isBrain ? 3 : 2.7)
+      subT.color = '#f5efe4'
+      subT.strokeColor = '#0a1a10'
+      subT.strokeWidth = 2
       subT.fontFace = FONT
       subT.fontWeight = '500'
       subT.backgroundColor = false
       subT.material.depthTest = false
+      subT.material.transparent = true
+      subT.material.opacity = textOpacity
       subT.renderOrder = 999
       subT.position.y = isBrain ? -5 : -3.5
       group.add(subT)
@@ -302,8 +313,10 @@ function makeNodeFactory() {
 
 function BuildSection() {
   const [connected, setConnected] = useState(false)
+  const [selected, setSelected] = useState(null)
   const containerRef = useRef(null)
   const graphRef = useRef(null)
+  const selectedRef = useRef(null)
 
   /* Initialise the 3D graph once — static layout, no auto-rotation */
   useEffect(() => {
@@ -317,9 +330,10 @@ function BuildSection() {
       .height(h)
       .showNavInfo(false)
       .nodeVal(n => n.val)
-      .nodeThreeObject(makeNodeFactory())
+      .nodeThreeObject(makeNodeFactory(null))
       .onNodeClick(node => {
         if (node.group === 'brain') return
+        setSelected(node.id)
         /* gentle orbit so the clicked node fronts the camera (quirk only) */
         const nx = node.x || 0, ny = node.y || 0, nz = node.z || 0
         const r = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1
@@ -330,7 +344,10 @@ function BuildSection() {
           900
         )
       })
-      .onBackgroundClick(() => graph.zoomToFit(800, 30))
+      .onBackgroundClick(() => {
+        setSelected(null)
+        graph.zoomToFit(800, 30)
+      })
       .linkColor(() => 'rgba(90,138,106,0.35)')
       .linkWidth(1.2)
       .linkDirectionalParticles(0)
@@ -350,7 +367,7 @@ function BuildSection() {
       document.fonts.ready.then(() => {
         const g = graphRef.current
         if (g) {
-          g.nodeThreeObject(makeNodeFactory())
+          g.nodeThreeObject(makeNodeFactory(selectedRef.current))
           const d = g.graphData()
           g.graphData({ nodes: [...d.nodes], links: [...d.links] })
         }
@@ -386,6 +403,16 @@ function BuildSection() {
     }
     setTimeout(() => g.zoomToFit(800, 30), 500)
   }, [connected])
+
+  /* Focus a node: brighten it + dim the rest so text doesn't clash */
+  useEffect(() => {
+    selectedRef.current = selected
+    const g = graphRef.current
+    if (!g) return
+    g.nodeThreeObject(makeNodeFactory(selected))
+    const d = g.graphData()
+    if (d) g.graphData({ nodes: [...d.nodes], links: [...d.links] })
+  }, [selected])
 
   return (
     <section className="build-section reveal">
