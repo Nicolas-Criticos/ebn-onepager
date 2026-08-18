@@ -10,10 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "3d-force-graph": "^1.80.0",
     "react": "^19.2.6",
-    "react-dom": "^19.2.6",
-    "three-spritetext": "^1.10.0"
+    "react-dom": "^19.2.6"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

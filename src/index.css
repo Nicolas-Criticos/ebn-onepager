@@ -583,21 +583,111 @@ footer {
 }
 .build-toggle .bt-switch.active .bt-knob { transform: translateX(28px); }
 
-/* ─── 3D Graph container ─── */
-.graph-container {
-  width: 100%;
+/* ─── Flow diagram ─── */
+.flow-wrap {
+  position: relative;
   height: 560px;
-  border-radius: 6px;
-  overflow: hidden;
   margin-top: 10px;
 }
-@media (max-width: 640px) {
-  .graph-container { height: 72vh; min-height: 440px; }
+.flow-svg {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+.flow-svg .ebn-line {
+  stroke: var(--green-xl);
+  stroke-width: 1.6;
+  stroke-dasharray: 6 4;
+  opacity: 0;
+  transition: opacity 0.6s 0.2s;
+  filter: drop-shadow(0 0 6px rgba(74,124,95,0.9));
+}
+.flow-svg .ebn-line.visible {
+  opacity: 0.85;
+  animation: dashFlow 2s linear infinite;
+}
+@keyframes dashFlow { to { stroke-dashoffset: -20; } }
+
+.brain-node {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: rgba(26,61,43,0.12);
+  border: 1px solid rgba(74,124,95,0.35);
+  transition: all 0.5s;
+}
+.ebn-mode .brain-node {
+  background: rgba(26,61,43,0.3);
+  border-color: rgba(74,124,95,0.85);
+  box-shadow: 0 0 40px rgba(74,124,95,0.45), 0 0 90px rgba(74,124,95,0.2);
+}
+.brain-icon { font-size: 30px; margin-bottom: 8px; }
+.brain-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 21px; font-weight: 400;
+  color: #f4f1eb; line-height: 1.15;
+}
+.brain-sub {
+  font-size: 8.5px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: rgba(244,241,235,0.45); margin-top: 8px;
 }
 
+.silo-node {
+  position: absolute;
+  z-index: 2;
+  width: 178px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 3px;
+  padding: 16px 14px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  transition: all 0.4s;
+}
+.silo-node .silo-dot {
+  position: absolute; top: -4px; right: -4px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #c46a5a;
+  box-shadow: 0 0 8px rgba(196,92,74,0.6);
+  transition: background 0.4s, box-shadow 0.4s;
+}
+.ebn-mode .silo-node .silo-dot {
+  background: var(--green-xl);
+  box-shadow: 0 0 8px rgba(74,124,95,0.7);
+}
+.silo-icon { font-size: 22px; margin-bottom: 6px; }
+.silo-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 16px; font-weight: 400;
+  color: #f4f1eb; line-height: 1.2;
+}
+.silo-sub {
+  font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgba(244,241,235,0.4); margin-top: 5px;
+}
+
+/* silo ring positions around the brain */
+.silo-sales     { left: 50%; top: 7%; }
+.silo-marketing { left: 84%; top: 30%; }
+.silo-finance   { left: 84%; top: 70%; }
+.silo-ops       { left: 50%; top: 93%; }
+.silo-inventory { left: 16%; top: 70%; }
+.silo-support   { left: 16%; top: 30%; }
 
 .flow-caption {
-  margin: 16px auto 0;
+  margin: 20px auto 0;
   max-width: 560px;
   text-align: center;
   font-family: 'Cormorant Garamond', serif;
@@ -605,6 +695,27 @@ footer {
   font-size: 18px;
   color: rgba(244,241,235,0.5);
   transition: opacity 0.4s;
+}
+
+/* Mobile: stack vertically, hide SVG lines */
+@media (max-width: 640px) {
+  .flow-wrap {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0;
+  }
+  .flow-svg { display: none; }
+  .brain-node {
+    position: relative; left: auto; top: auto; transform: none;
+    width: 100%; max-width: 340px; height: auto; min-height: 150px;
+    margin: 0 auto; border-radius: 14px;
+  }
+  .silo-node {
+    position: relative; left: auto; top: auto; transform: none;
+    width: 100%; max-width: 340px; margin: 0 auto;
+  }
 }
 
 /* REVEAL */

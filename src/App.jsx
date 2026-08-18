@@ -220,208 +220,68 @@ const pains = [
   { n:'07', title:'Scaling Bottlenecks', desc:'Growth stalls because processes that worked at ten people collapse at fifty. The business outgrows its own infrastructure.' },
 ]
 
-/* ─── 3D Systems Graph (Obsidian‐style force graph) ─── */
-import * as THREE from 'three'
-import ForceGraph3D from '3d-force-graph'
-import SpriteText from 'three-spritetext'
-
-const SILO_NODES = [
-  { id:'comm',    name:'Communication', group:'silo', val:7, color:'#b87333', sub:'Messages · calls' },
-  { id:'schedule',name:'Scheduling',    group:'silo', val:7, color:'#a08060', sub:'Calendar · time' },
-  { id:'finance', name:'Finance',       group:'silo', val:7, color:'#5a8a6a', sub:'Billing · budgets' },
-  { id:'projects',name:'Projects',      group:'silo', val:7, color:'#b87333', sub:'Tasks · progress' },
-  { id:'knowledge',name:'Knowledge',    group:'silo', val:7, color:'#a08060', sub:'Notes · learning' },
-  { id:'ops',     name:'Operations',    group:'silo', val:7, color:'#8a7258', sub:'Workflows · logistics' },
-  { id:'auto',    name:'Automation',    group:'silo', val:7, color:'#5a8a6a', sub:'AI · integrations' },
+/* ─── Systems I Build — silo flow diagram ─── */
+const SILOS = [
+  { id:'sales',     icon:'📞', title:'Sales & CRM',         sub:'Leads · pipeline',     pain:'Leads scattered across inbox, spreadsheets and memory — no single source of truth.' },
+  { id:'marketing', icon:'📣', title:'Marketing',           sub:'Campaigns · content',  pain:'Campaigns run blind — no attribution, no feedback loop back into sales.' },
+  { id:'finance',   icon:'🧾', title:'Finance & Invoicing', sub:'Billing · cash flow',  pain:'Manual invoicing and slow collections — no live cash-flow visibility.' },
+  { id:'ops',       icon:'⚙️', title:'Operations',          sub:'Production · delivery', pain:'Work tracked in spreadsheets — handoffs fall through the cracks.' },
+  { id:'inventory', icon:'📦', title:'Inventory & Procurement', sub:'Stock · ordering', pain:'Stock levels guessed — over-ordering, stockouts, and wasted capital.' },
+  { id:'support',   icon:'💬', title:'Customer Support',    sub:'Tickets · comms',      pain:'The same questions answered again and again — no shared memory.' },
 ]
-const BRAIN_NODE = { id:'brain', name:'EBN System Brain', group:'brain', val:28, color:'#1a3d2b',
-  sub:'The intelligence layer' }
-const GRAPH_LINKS = SILO_NODES.map(n => ({ source: n.id, target: 'brain' }))
-
-/* Fixed sphere layout — static 3D constellation (3D drag is just a bonus) */
-const SPHERE_R = 55
-SILO_NODES.forEach((n, i) => {
-  const y = 1 - (i / (SILO_NODES.length - 1)) * 2        // -1..1
-  const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y))
-  const theta = i * 2.399963                               // golden angle
-  n.x = Math.cos(theta) * radiusAtY * SPHERE_R
-  n.y = y * SPHERE_R
-  n.z = Math.sin(theta) * radiusAtY * SPHERE_R
-  n.fx = n.x; n.fy = n.y; n.fz = n.z
-})
-BRAIN_NODE.x = 0; BRAIN_NODE.y = 0; BRAIN_NODE.z = 0
-BRAIN_NODE.fx = 0; BRAIN_NODE.fy = 0; BRAIN_NODE.fz = 0
-
-/* Solid bubble with heading + subtitle rendered on it */
-function makeNodeFactory(selectedId) {
-  return (node) => {
-    const group = new THREE.Group()
-    const isBrain = node.group === 'brain'
-    const isSelected = selectedId != null && selectedId === node.id
-    const isDimmed = selectedId != null && !isSelected
-    const r = isBrain ? 24 : 18
-    const baseColor = isBrain ? '#2d5a40' : (node.color || '#b87333')
-
-    const geo = new THREE.SphereGeometry(r, 32, 32)
-    const mat = new THREE.MeshPhongMaterial({
-      color: baseColor,
-      transparent: true,
-      opacity: isDimmed ? 0.35 : 0.94,
-      emissive: baseColor,
-      emissiveIntensity: isBrain ? 0.32 : 0.06,
-      depthWrite: false,
-      shininess: 30,
-    })
-    group.add(new THREE.Mesh(geo, mat))
-
-    const FONT = "'Cormorant Garamond', serif"
-    const textOpacity = isDimmed ? 0.15 : 1
-
-    const nameT = new SpriteText(node.name, isBrain ? 5 : 4.4)
-    nameT.color = '#ffffff'
-    nameT.strokeColor = '#0a1a10'
-    nameT.strokeWidth = 3
-    nameT.fontFace = FONT
-    nameT.fontWeight = '600'
-    nameT.backgroundColor = false
-    nameT.material.depthTest = false
-    nameT.material.transparent = true
-    nameT.material.opacity = textOpacity
-    nameT.renderOrder = 999
-    nameT.position.y = isBrain ? 6 : 4.5
-    group.add(nameT)
-
-    if (node.sub) {
-      const subT = new SpriteText(node.sub, isBrain ? 3 : 2.7)
-      subT.color = '#f5efe4'
-      subT.strokeColor = '#0a1a10'
-      subT.strokeWidth = 2
-      subT.fontFace = FONT
-      subT.fontWeight = '500'
-      subT.backgroundColor = false
-      subT.material.depthTest = false
-      subT.material.transparent = true
-      subT.material.opacity = textOpacity
-      subT.renderOrder = 999
-      subT.position.y = isBrain ? -5 : -3.5
-      group.add(subT)
-    }
-
-    return group
-  }
-}
 
 function BuildSection() {
   const [connected, setConnected] = useState(false)
-  const [selected, setSelected] = useState(null)
-  const containerRef = useRef(null)
-  const graphRef = useRef(null)
-  const selectedRef = useRef(null)
+  const flowRef = useRef(null)
 
-  /* Initialise the 3D graph once — static layout, no auto-rotation */
+  /* Draw glowing connection lines from each silo to the EBN brain */
   useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
+    const container = flowRef.current
+    const svg = document.getElementById('ebn-flow-svg')
+    if (!container || !svg) return
 
-    const h = Math.max(440, Math.min(580, window.innerHeight * 0.72))
-    const graph = ForceGraph3D()(el)
-      .backgroundColor('#0a1a10')
-      .width(el.offsetWidth)
-      .height(h)
-      .showNavInfo(false)
-      .nodeVal(n => n.val)
-      .nodeThreeObject(makeNodeFactory(null))
-      .onNodeClick(node => {
-        if (node.group === 'brain') return
-        setSelected(node.id)
-        /* gentle orbit so the clicked node fronts the camera (quirk only) */
-        const nx = node.x || 0, ny = node.y || 0, nz = node.z || 0
-        const r = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1
-        const dist = 150
-        graph.cameraPosition(
-          { x: nx / r * dist, y: ny / r * dist + 8, z: nz / r * dist },
-          { x: 0, y: 0, z: 0 },
-          900
-        )
-      })
-      .onBackgroundClick(() => {
-        setSelected(null)
-        graph.zoomToFit(800, 30)
-      })
-      .linkColor(() => 'rgba(90,138,106,0.35)')
-      .linkWidth(1.2)
-      .linkDirectionalParticles(0)
-      .linkDirectionalParticleSpeed(0.004)
-      .linkDirectionalParticleWidth(1.8)
-      .linkDirectionalParticleColor(() => '#8fc9a0')
-      .graphData({ nodes: [...SILO_NODES], links: [] })
+    const draw = () => {
+      const cr = container.getBoundingClientRect()
+      if (cr.width < 20) return
+      svg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`)
+      svg.setAttribute('width', cr.width)
+      svg.setAttribute('height', cr.height)
 
-    graph.controls().autoRotate = false
-    graph.controls().enableDamping = true
+      const brain = container.querySelector('.brain-node')
+      if (!brain) return
+      const br = brain.getBoundingClientRect()
+      const bx = br.left - cr.left + br.width / 2
+      const by = br.top - cr.top + br.height / 2
 
-    /* Frame everything up front — no interaction needed to read */
-    setTimeout(() => graph.zoomToFit(800, 30), 600)
-
-    /* Re-render once the serif webfont is loaded (canvas text) */
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        const g = graphRef.current
-        if (g) {
-          g.nodeThreeObject(makeNodeFactory(selectedRef.current))
-          const d = g.graphData()
-          g.graphData({ nodes: [...d.nodes], links: [...d.links] })
-        }
+      svg.innerHTML = ''
+      container.querySelectorAll('.silo-node').forEach(el => {
+        const er = el.getBoundingClientRect()
+        const ex = er.left - cr.left + er.width / 2
+        const ey = er.top - cr.top + er.height / 2
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+        line.setAttribute('x1', ex)
+        line.setAttribute('y1', ey)
+        line.setAttribute('x2', bx)
+        line.setAttribute('y2', by)
+        line.classList.add('ebn-line')
+        if (connected) line.classList.add('visible')
+        svg.appendChild(line)
       })
     }
 
-    graphRef.current = graph
-
-    const onResize = () => {
-      const h2 = Math.max(440, Math.min(580, window.innerHeight * 0.72))
-      graph.width(el.offsetWidth)
-      graph.height(h2)
-    }
-    window.addEventListener('resize', onResize)
-
-    return () => {
-      window.removeEventListener('resize', onResize)
-      if (graph._destructor) graph._destructor()
-      else el.innerHTML = ''
-    }
-  }, [])
-
-  /* Toggle: brain appears/disappears — silos stay in place (barely move) */
-  useEffect(() => {
-    const g = graphRef.current
-    if (!g) return
-    if (connected) {
-      g.graphData({ nodes: [...SILO_NODES, BRAIN_NODE], links: [...GRAPH_LINKS] })
-      g.linkDirectionalParticles(2)
-    } else {
-      g.graphData({ nodes: [...SILO_NODES], links: [] })
-      g.linkDirectionalParticles(0)
-    }
-    setTimeout(() => g.zoomToFit(800, 30), 500)
+    draw()
+    window.addEventListener('resize', draw)
+    return () => window.removeEventListener('resize', draw)
   }, [connected])
-
-  /* Focus a node: brighten it + dim the rest so text doesn't clash */
-  useEffect(() => {
-    selectedRef.current = selected
-    const g = graphRef.current
-    if (!g) return
-    g.nodeThreeObject(makeNodeFactory(selected))
-    const d = g.graphData()
-    if (d) g.graphData({ nodes: [...d.nodes], links: [...d.links] })
-  }, [selected])
 
   return (
     <section className="build-section reveal">
       <div className="wrap">
         <div className="section-eyebrow">What I Build</div>
-        <h2>Disconnected systems.<br/><em>One intelligent layer.</em></h2>
+        <h2>Disconnected tools.<br/><em>One intelligent system.</em></h2>
         <p className="section-lead">
-          Whether it is a business, a personal operating system, or both — we connect every
-          moving part through one intelligent brain.
+          Most businesses run on isolated tools and inboxes. We build one intelligent
+          layer that links every part of your operation.
         </p>
 
         <div className="build-toggle">
@@ -438,11 +298,26 @@ function BuildSection() {
       </div>
 
       <div className="wrap-wide">
-        <div ref={containerRef} className="graph-container" />
+        <div className={`flow-wrap ${connected ? 'ebn-mode' : ''}`} ref={flowRef}>
+          <svg className="flow-svg" id="ebn-flow-svg" />
+          <div className="brain-node">
+            <div className="brain-icon">🧠</div>
+            <div className="brain-title">EBN System Brain</div>
+            <div className="brain-sub">{connected ? 'Everything connected' : 'Disconnected · manual'}</div>
+          </div>
+          {SILOS.map(s => (
+            <div key={s.id} className={`silo-node silo-${s.id}`}>
+              <span className="silo-dot" />
+              <div className="silo-icon">{s.icon}</div>
+              <div className="silo-title">{s.title}</div>
+              <div className="silo-sub">{s.sub}</div>
+            </div>
+          ))}
+        </div>
         <p className="flow-caption">
           {connected
-            ? 'Every system flows through one brain — data moves, decisions happen, nothing falls through.'
-            : 'Tap any node to bring it forward. Toggle to see how EBN connects everything.'}
+            ? 'Every silo flows through one brain — data moves, decisions happen, nothing falls through the cracks.'
+            : 'Six silos, zero connection. Information trapped in separate tools, spreadsheets and inboxes.'}
         </p>
       </div>
     </section>
