@@ -586,17 +586,59 @@ footer {
 /* ─── 3D Graph container ─── */
 .graph-container {
   width: 100%;
-  height: 520px;
+  height: 560px;
   border-radius: 6px;
   overflow: hidden;
   margin-top: 10px;
 }
 @media (max-width: 640px) {
-  .graph-container { height: 380px; }
+  .graph-container { height: 72vh; min-height: 440px; }
 }
 
+/* Node detail panel (click‑to‑explore) */
+.node-detail {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10,26,16,0.92);
+  border: 1px solid rgba(74,124,95,0.35);
+  border-radius: 8px;
+  padding: 20px 28px;
+  max-width: 380px;
+  width: 88%;
+  z-index: 10;
+  text-align: center;
+  backdrop-filter: blur(10px);
+  animation: detailIn 0.35s ease;
+}
+@keyframes detailIn { from { opacity:0; transform: translateX(-50%) translateY(12px); } }
+.node-detail-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 24px;
+  font-weight: 400;
+  color: #f4f1eb;
+  margin-bottom: 8px;
+}
+.node-detail-desc {
+  font-size: 14px;
+  color: rgba(244,241,235,0.65);
+  line-height: 1.75;
+}
+.node-detail-close {
+  position: absolute;
+  top: 10px; right: 14px;
+  background: none;
+  border: none;
+  color: rgba(244,241,235,0.4);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+}
+.node-detail-close:hover { color: #f4f1eb; }
+
 .flow-caption {
-  margin: 20px auto 0;
+  margin: 16px auto 0;
   max-width: 560px;
   text-align: center;
   font-family: 'Cormorant Garamond', serif;
