@@ -247,13 +247,14 @@ function BuildSection() {
       svg.setAttribute('width', cr.width)
       svg.setAttribute('height', cr.height)
 
+      svg.innerHTML = ''
+
       const brain = container.querySelector('.brain-node')
       if (!brain) return
       const br = brain.getBoundingClientRect()
       const bx = br.left - cr.left + br.width / 2
       const by = br.top - cr.top + br.height / 2
 
-      svg.innerHTML = ''
       container.querySelectorAll('.silo-node').forEach(el => {
         const er = el.getBoundingClientRect()
         const ex = er.left - cr.left + er.width / 2
@@ -300,11 +301,13 @@ function BuildSection() {
       <div className="wrap-wide">
         <div className={`flow-wrap ${connected ? 'ebn-mode' : ''}`} ref={flowRef}>
           <svg className="flow-svg" id="ebn-flow-svg" />
-          <div className="brain-node">
-            <div className="brain-icon">🧠</div>
-            <div className="brain-title">EBN System Brain</div>
-            <div className="brain-sub">{connected ? 'Everything connected' : 'Disconnected · manual'}</div>
-          </div>
+          {connected && (
+            <div className="brain-node">
+              <div className="brain-icon">🧠</div>
+              <div className="brain-title">EBN System Brain</div>
+              <div className="brain-sub">Everything connected</div>
+            </div>
+          )}
           {SILOS.map(s => (
             <div key={s.id} className={`silo-node silo-${s.id}`}>
               <span className="silo-dot" />
