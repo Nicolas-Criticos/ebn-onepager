@@ -680,11 +680,12 @@ footer {
 
 /* silo ring positions around the brain */
 .silo-sales     { left: 50%; top: 7%; }
-.silo-marketing { left: 84%; top: 30%; }
-.silo-finance   { left: 84%; top: 70%; }
-.silo-ops       { left: 50%; top: 93%; }
-.silo-inventory { left: 16%; top: 70%; }
-.silo-support   { left: 16%; top: 30%; }
+.silo-marketing { left: 77%; top: 23%; }
+.silo-finance   { left: 83%; top: 60%; }
+.silo-ops       { left: 65%; top: 89%; }
+.silo-inventory { left: 35%; top: 89%; }
+.silo-support   { left: 17%; top: 60%; }
+.silo-personal  { left: 23%; top: 23%; }
 
 .flow-caption {
   margin: 20px auto 0;

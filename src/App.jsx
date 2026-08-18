@@ -228,6 +228,7 @@ const SILOS = [
   { id:'ops',       icon:'⚙️', title:'Operations',          sub:'Production · delivery', pain:'Work tracked in spreadsheets — handoffs fall through the cracks.' },
   { id:'inventory', icon:'📦', title:'Inventory & Procurement', sub:'Stock · ordering', pain:'Stock levels guessed — over-ordering, stockouts, and wasted capital.' },
   { id:'support',   icon:'💬', title:'Customer Support',    sub:'Tickets · comms',      pain:'The same questions answered again and again — no shared memory.' },
+  { id:'personal',  icon:'📅', title:'Personal',            sub:'To-dos · appointments', pain:'Personal to-dos and appointments scattered across notes, reminders and memory — nothing in one trusted place.' },
 ]
 
 function BuildSection() {
@@ -320,7 +321,7 @@ function BuildSection() {
         <p className="flow-caption">
           {connected
             ? 'Every silo flows through one brain — data moves, decisions happen, nothing falls through the cracks.'
-            : 'Six silos, zero connection. Information trapped in separate tools, spreadsheets and inboxes.'}
+            : 'Seven silos, zero connection. Information trapped in separate tools, spreadsheets and inboxes.'}
         </p>
       </div>
     </section>
