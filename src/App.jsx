@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const MAIL = 'mailto:nicolas.criticos98@gmail.com?subject=Book a Call — EBN'
 
@@ -220,29 +220,136 @@ const pains = [
   { n:'07', title:'Scaling Bottlenecks', desc:'Growth stalls because processes that worked at ten people collapse at fifty. The business outgrows its own infrastructure.' },
 ]
 
+/* ─── Systems I Build — silo flow diagram ─── */
+const SILOS = [
+  { id:'sales',     icon:'📞', title:'Sales & CRM',         sub:'Leads · pipeline',     pain:'Leads scattered across inbox, spreadsheets and memory — no single source of truth.' },
+  { id:'marketing', icon:'📣', title:'Marketing',           sub:'Campaigns · content',  pain:'Campaigns run blind — no attribution, no feedback loop back into sales.' },
+  { id:'finance',   icon:'🧾', title:'Finance & Invoicing', sub:'Billing · cash flow',  pain:'Manual invoicing and slow collections — no live cash-flow visibility.' },
+  { id:'ops',       icon:'⚙️', title:'Operations',          sub:'Production · delivery', pain:'Work tracked in spreadsheets — handoffs fall through the cracks.' },
+  { id:'inventory', icon:'📦', title:'Inventory & Procurement', sub:'Stock · ordering', pain:'Stock levels guessed — over-ordering, stockouts, and wasted capital.' },
+  { id:'support',   icon:'💬', title:'Customer Support',    sub:'Tickets · comms',      pain:'The same questions answered again and again — no shared memory.' },
+]
+
+function BuildSection() {
+  const [connected, setConnected] = useState(false)
+  const flowRef = useRef(null)
+
+  /* Draw glowing connection lines from each silo to the EBN brain */
+  useEffect(() => {
+    const container = flowRef.current
+    const svg = document.getElementById('ebn-flow-svg')
+    if (!container || !svg) return
+
+    const draw = () => {
+      const cr = container.getBoundingClientRect()
+      if (cr.width < 20) return
+      svg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`)
+      svg.setAttribute('width', cr.width)
+      svg.setAttribute('height', cr.height)
+
+      const brain = container.querySelector('.brain-node')
+      if (!brain) return
+      const br = brain.getBoundingClientRect()
+      const bx = br.left - cr.left + br.width / 2
+      const by = br.top - cr.top + br.height / 2
+
+      svg.innerHTML = ''
+      container.querySelectorAll('.silo-node').forEach(el => {
+        const er = el.getBoundingClientRect()
+        const ex = er.left - cr.left + er.width / 2
+        const ey = er.top - cr.top + er.height / 2
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+        line.setAttribute('x1', ex)
+        line.setAttribute('y1', ey)
+        line.setAttribute('x2', bx)
+        line.setAttribute('y2', by)
+        line.classList.add('ebn-line')
+        if (connected) line.classList.add('visible')
+        svg.appendChild(line)
+      })
+    }
+
+    draw()
+    window.addEventListener('resize', draw)
+    return () => window.removeEventListener('resize', draw)
+  }, [connected])
+
+  return (
+    <section className="build-section reveal">
+      <div className="wrap">
+        <div className="section-eyebrow">What I Build</div>
+        <h2>Disconnected tools.<br/><em>One intelligent system.</em></h2>
+        <p className="section-lead">
+          Most businesses run on isolated tools and inboxes. We build one intelligent
+          layer that links every part of your operation.
+        </p>
+
+        <div className="build-toggle">
+          <button className={`bt-label before ${!connected ? 'active' : ''}`} onClick={() => setConnected(false)}>Current System</button>
+          <button
+            className={`bt-switch ${connected ? 'active' : ''}`}
+            role="switch" aria-checked={connected} aria-label="Toggle EBN layer"
+            onClick={() => setConnected(v => !v)}
+          >
+            <span className="bt-knob" />
+          </button>
+          <button className={`bt-label after ${connected ? 'active' : ''}`} onClick={() => setConnected(true)}>With EBN</button>
+        </div>
+      </div>
+
+      <div className="wrap-wide">
+        <div className={`flow-wrap ${connected ? 'ebn-mode' : ''}`} ref={flowRef}>
+          <svg className="flow-svg" id="ebn-flow-svg" />
+          <div className="brain-node">
+            <div className="brain-icon">🧠</div>
+            <div className="brain-title">EBN System Brain</div>
+            <div className="brain-sub">{connected ? 'Everything connected' : 'Disconnected · manual'}</div>
+          </div>
+          {SILOS.map(s => (
+            <div key={s.id} className={`silo-node silo-${s.id}`}>
+              <span className="silo-dot" />
+              <div className="silo-icon">{s.icon}</div>
+              <div className="silo-title">{s.title}</div>
+              <div className="silo-sub">{s.sub}</div>
+            </div>
+          ))}
+        </div>
+        <p className="flow-caption">
+          {connected
+            ? 'Every silo flows through one brain — data moves, decisions happen, nothing falls through the cracks.'
+            : 'Six silos, zero connection. Information trapped in separate tools, spreadsheets and inboxes.'}
+        </p>
+      </div>
+    </section>
+  )
+}
+
 export default function App() {
+  /* organic reveal on scroll */
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal')
+    if (!('IntersectionObserver' in window)) {
+      els.forEach(el => el.classList.add('revealed'))
+      return
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('revealed'); io.unobserve(e.target) }
+      })
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' })
+    els.forEach(el => io.observe(el))
+    return () => io.disconnect()
+  }, [])
+
   return (
     <>
       <CanvasBg />
       <div className="pulse-layer" />
 
-      {/* NAV */}
-      <nav>
-        <div className="nav-inner">
-          <div className="nav-logo">
-            <img src="/ebn-logo.jpg" alt="Engineered By Nature" />
-            <div>
-              <div className="nav-brand">Engineered By Nature</div>
-              <div className="nav-tagline">Precision · Intelligence · Nature</div>
-            </div>
-          </div>
-        </div>
-      </nav>
-
       {/* HERO */}
       <section className="hero">
         <div className="hero-logo">
-          <img src="/ebn-logo.jpg" alt="Engineered By Nature" />
+          <img src="/ebn-logo.png" alt="Engineered By Nature" />
         </div>
         <div className="hero-eyebrow">Integrated AI Systems</div>
         <h1>
@@ -261,7 +368,7 @@ export default function App() {
       <div className="divider" />
 
       {/* PAIN POINTS */}
-      <section className="pain-section">
+      <section className="pain-section reveal">
         <div className="wrap">
           <div className="section-eyebrow">Where Businesses Bleed Time</div>
           <h2>Seven friction points<br/><em>holding your operation back</em></h2>
@@ -284,7 +391,7 @@ export default function App() {
       </section>
 
       {/* SOLUTION */}
-      <section className="solution-section">
+      <section className="solution-section reveal">
         <div className="wrap">
           <div className="section-eyebrow">The EBN Approach</div>
           <h2>One coherent system.<br/><em>Every problem addressed.</em></h2>
@@ -309,10 +416,12 @@ export default function App() {
         </div>
       </section>
 
+      <BuildSection />
+
       <div className="divider" />
 
       {/* APPROACH */}
-      <section className="approach-section">
+      <section className="approach-section reveal">
         <div className="wrap">
           <div className="section-eyebrow">How We Work</div>
           <h2>A clear process.<br/><em>No surprises.</em></h2>
@@ -337,7 +446,7 @@ export default function App() {
       </section>
 
       {/* WHO I AM */}
-      <section className="who-section">
+      <section className="who-section reveal">
         <div className="wrap">
           <div className="section-eyebrow">Who Builds This</div>
           <h2>Engineering background.<br/><em>Systems instinct.</em></h2>
@@ -375,7 +484,7 @@ export default function App() {
       </section>
 
       {/* CTA */}
-      <section className="cta-section">
+      <section className="cta-section reveal">
         <div className="wrap" style={{position:'relative', zIndex:1}}>
           <div className="section-eyebrow">Next Step</div>
           <h2>Forty-five minutes.<br/><em>Total clarity.</em></h2>
