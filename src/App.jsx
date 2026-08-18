@@ -225,58 +225,67 @@ import * as THREE from 'three'
 import ForceGraph3D from '3d-force-graph'
 import SpriteText from 'three-spritetext'
 
-const GRAPH_NODES = [
-  { id:'brain',   name:'EBN System Brain', group:'brain', val:26, color:'#1a3d2b',
-    desc:'The central intelligence layer that connects, decides, and acts across every system.' },
+const SILO_NODES = [
   { id:'comm',    name:'Communication', group:'silo', val:7, color:'#b87333',
-    desc:'Email, messaging, calls, and notifications — unified into one stream.' },
+    sub:'Messages · calls · email' },
   { id:'schedule',name:'Scheduling',    group:'silo', val:7, color:'#a08060',
-    desc:'Calendar, reminders, and time management — synced across every system.' },
+    sub:'Calendar · time · reminders' },
   { id:'finance', name:'Finance',       group:'silo', val:7, color:'#5a8a6a',
-    desc:'Invoicing, budgeting, and cash flow — automated and always current.' },
+    sub:'Billing · budgets · cash flow' },
   { id:'projects',name:'Projects',      group:'silo', val:7, color:'#b87333',
-    desc:'Tasks, milestones, and progress — tracked from idea to delivery.' },
+    sub:'Tasks · milestones · progress' },
   { id:'knowledge',name:'Knowledge',    group:'silo', val:7, color:'#a08060',
-    desc:'Documents, notes, and learning — searchable, connected, and alive.' },
+    sub:'Documents · notes · learning' },
   { id:'ops',     name:'Operations',    group:'silo', val:7, color:'#8a7258',
-    desc:'Workflows, logistics, and processes — orchestrated end to end.' },
+    sub:'Workflows · logistics · processes' },
   { id:'auto',    name:'Automation',    group:'silo', val:7, color:'#5a8a6a',
-    desc:'AI agents, triggers, and integrations — your system works while you sleep.' },
+    sub:'AI agents · triggers · integrations' },
 ]
-const GRAPH_LINKS = GRAPH_NODES
-  .filter(n => n.group === 'silo')
-  .map(n => ({ source: n.id, target: 'brain' }))
+const BRAIN_NODE = { id:'brain', name:'EBN System Brain', group:'brain', val:28, color:'#1a3d2b',
+  sub:'The intelligence layer' }
+const GRAPH_LINKS = SILO_NODES.map(n => ({ source: n.id, target: 'brain' }))
 
-/* Elegant translucent bubble with text rendered inside */
+/* Elegant translucent bubble with name + description text inside */
 function makeNodeFactory(isConnected) {
   return (node) => {
     const group = new THREE.Group()
     const isBrain = node.group === 'brain'
-    const r = isBrain ? 18 : 11
-    const baseColor = isBrain
-      ? (isConnected ? '#2d5a40' : '#4a4a3e')
-      : (node.color || '#b87333')
+    const r = isBrain ? 20 : 14
+    const baseColor = isBrain ? '#2d5a40' : (node.color || '#b87333')
 
     const geo = new THREE.SphereGeometry(r, 32, 32)
     const mat = new THREE.MeshPhongMaterial({
       color: baseColor,
       transparent: true,
-      opacity: isBrain ? 0.34 : 0.26,
+      opacity: isBrain ? 0.36 : 0.24,
       emissive: baseColor,
-      emissiveIntensity: isBrain && isConnected ? 0.38 : 0.08,
+      emissiveIntensity: isBrain ? 0.42 : 0.08,
       depthWrite: false,
       shininess: 30,
     })
     group.add(new THREE.Mesh(geo, mat))
 
-    const text = new SpriteText(node.name, isBrain ? 4 : 2.8)
-    text.color = '#f4f1eb'
-    text.fontFace = 'Inter, sans-serif'
-    text.fontWeight = isBrain ? '600' : '500'
-    text.backgroundColor = false
-    text.material.depthTest = false
-    text.renderOrder = 999
-    group.add(text)
+    /* Name */
+    const nameT = new SpriteText(node.name, isBrain ? 4 : 3.2)
+    nameT.color = '#efe8de'
+    nameT.fontWeight = '600'
+    nameT.backgroundColor = false
+    nameT.material.depthTest = false
+    nameT.renderOrder = 999
+    nameT.position.y = isBrain ? 5 : 3.5
+    group.add(nameT)
+
+    /* Short description */
+    if (node.sub) {
+      const subT = new SpriteText(node.sub, isBrain ? 2.2 : 1.5)
+      subT.color = '#c4a080'
+      subT.fontWeight = '400'
+      subT.backgroundColor = false
+      subT.material.depthTest = false
+      subT.renderOrder = 999
+      subT.position.y = isBrain ? -3 : -2.5
+      group.add(subT)
+    }
 
     return group
   }
@@ -284,7 +293,6 @@ function makeNodeFactory(isConnected) {
 
 function BuildSection() {
   const [connected, setConnected] = useState(false)
-  const [selected, setSelected] = useState(null)
   const containerRef = useRef(null)
   const graphRef = useRef(null)
 
@@ -302,16 +310,20 @@ function BuildSection() {
       .nodeVal(n => n.val)
       .nodeThreeObject(makeNodeFactory(false))
       .onNodeClick(node => {
-        const d = 50
+        if (node.group === 'brain') return
+        /* Rotate the system so the clicked node faces the camera */
+        const nx = node.x || 0, ny = node.y || 0, nz = node.z || 0
+        const r = Math.sqrt(nx * nx + nz * nz) || 1
+        const camDist = 170
+        const ratio = camDist / r
         graph.cameraPosition(
-          { x: node.x + d, y: node.y + d * 0.4, z: node.z + d },
-          node, 1200
+          { x: nx * ratio, y: ny * ratio * 0.25 + 15, z: nz * ratio },
+          { x: 0, y: 0, z: 0 },
+          1200
         )
-        setSelected(node)
       })
       .onBackgroundClick(() => {
-        setSelected(null)
-        graph.cameraPosition({ z: 220 }, { x:0, y:0, z:0 }, 1000)
+        graph.zoomToFit(800, 50)
       })
       .linkColor(() => 'rgba(90,138,106,0.3)')
       .linkWidth(1)
@@ -321,12 +333,14 @@ function BuildSection() {
       .linkDirectionalParticleColor(() => '#8fc9a0')
       .d3AlphaDecay(0.02)
       .d3VelocityDecay(0.3)
-      .graphData({ nodes: [...GRAPH_NODES], links: [] })
+      .graphData({ nodes: [...SILO_NODES], links: [] })
 
     graph.controls().autoRotate = true
     graph.controls().autoRotateSpeed = 0.15
     graph.controls().enableDamping = true
-    setTimeout(() => graph.cameraPosition({ z: 220 }), 500)
+
+    /* Zoom to fit all nodes once settled */
+    setTimeout(() => graph.zoomToFit(800, 60), 1200)
 
     graphRef.current = graph
 
@@ -344,17 +358,19 @@ function BuildSection() {
     }
   }, [])
 
-  /* Toggle: connect / disconnect */
+  /* Toggle: connect / disconnect — brain only appears with EBN */
   useEffect(() => {
     const g = graphRef.current
     if (!g) return
     g.nodeThreeObject(makeNodeFactory(connected))
-    g.graphData({
-      nodes: [...GRAPH_NODES],
-      links: connected ? [...GRAPH_LINKS] : []
-    })
-    g.linkDirectionalParticles(connected ? 2 : 0)
-    setSelected(null)
+    if (connected) {
+      g.graphData({ nodes: [...SILO_NODES, BRAIN_NODE], links: [...GRAPH_LINKS] })
+      g.linkDirectionalParticles(2)
+    } else {
+      g.graphData({ nodes: [...SILO_NODES], links: [] })
+      g.linkDirectionalParticles(0)
+    }
+    setTimeout(() => g.zoomToFit(800, connected ? 35 : 55), 900)
   }, [connected])
 
   return (
@@ -380,19 +396,12 @@ function BuildSection() {
         </div>
       </div>
 
-      <div className="wrap-wide" style={{position:'relative'}}>
+      <div className="wrap-wide">
         <div ref={containerRef} className="graph-container" />
-        {selected && (
-          <div className="node-detail">
-            <button className="node-detail-close" onClick={() => setSelected(null)}>✕</button>
-            <div className="node-detail-title">{selected.name}</div>
-            <div className="node-detail-desc">{selected.desc || ''}</div>
-          </div>
-        )}
         <p className="flow-caption">
           {connected
             ? 'Every system flows through one brain — data moves, decisions happen, nothing falls through.'
-            : 'Tap any node to explore. Toggle to see how EBN connects everything.'}
+            : 'Tap any node to bring it forward. Toggle to see how EBN connects everything.'}
         </p>
       </div>
     </section>
