@@ -226,40 +226,45 @@ import ForceGraph3D from '3d-force-graph'
 import SpriteText from 'three-spritetext'
 
 const SILO_NODES = [
-  { id:'comm',    name:'Communication', group:'silo', val:7, color:'#b87333',
-    sub:'Messages · calls · email' },
-  { id:'schedule',name:'Scheduling',    group:'silo', val:7, color:'#a08060',
-    sub:'Calendar · time · reminders' },
-  { id:'finance', name:'Finance',       group:'silo', val:7, color:'#5a8a6a',
-    sub:'Billing · budgets · cash flow' },
-  { id:'projects',name:'Projects',      group:'silo', val:7, color:'#b87333',
-    sub:'Tasks · milestones · progress' },
-  { id:'knowledge',name:'Knowledge',    group:'silo', val:7, color:'#a08060',
-    sub:'Documents · notes · learning' },
-  { id:'ops',     name:'Operations',    group:'silo', val:7, color:'#8a7258',
-    sub:'Workflows · logistics · processes' },
-  { id:'auto',    name:'Automation',    group:'silo', val:7, color:'#5a8a6a',
-    sub:'AI agents · triggers · integrations' },
+  { id:'comm',    name:'Communication', group:'silo', val:7, color:'#b87333', sub:'Messages · calls' },
+  { id:'schedule',name:'Scheduling',    group:'silo', val:7, color:'#a08060', sub:'Calendar · time' },
+  { id:'finance', name:'Finance',       group:'silo', val:7, color:'#5a8a6a', sub:'Billing · budgets' },
+  { id:'projects',name:'Projects',      group:'silo', val:7, color:'#b87333', sub:'Tasks · progress' },
+  { id:'knowledge',name:'Knowledge',    group:'silo', val:7, color:'#a08060', sub:'Notes · learning' },
+  { id:'ops',     name:'Operations',    group:'silo', val:7, color:'#8a7258', sub:'Workflows · logistics' },
+  { id:'auto',    name:'Automation',    group:'silo', val:7, color:'#5a8a6a', sub:'AI · integrations' },
 ]
 const BRAIN_NODE = { id:'brain', name:'EBN System Brain', group:'brain', val:28, color:'#1a3d2b',
   sub:'The intelligence layer' }
 const GRAPH_LINKS = SILO_NODES.map(n => ({ source: n.id, target: 'brain' }))
 
-/* Elegant translucent bubble with name + description text inside */
-function makeNodeFactory(isConnected) {
+/* Fixed ring layout — static, everything visible upfront (3D drag is just a bonus) */
+const RING_R = 55
+SILO_NODES.forEach((n, i) => {
+  const a = (i / SILO_NODES.length) * Math.PI * 2 - Math.PI / 2
+  n.x = Math.cos(a) * RING_R
+  n.y = Math.sin(a) * RING_R * 0.85
+  n.z = (i % 3 - 1) * 6
+  n.fx = n.x; n.fy = n.y; n.fz = n.z
+})
+BRAIN_NODE.x = 0; BRAIN_NODE.y = 0; BRAIN_NODE.z = 0
+BRAIN_NODE.fx = 0; BRAIN_NODE.fy = 0; BRAIN_NODE.fz = 0
+
+/* Solid bubble with heading + subtitle rendered on it */
+function makeNodeFactory() {
   return (node) => {
     const group = new THREE.Group()
     const isBrain = node.group === 'brain'
-    const r = isBrain ? 20 : 14
+    const r = isBrain ? 24 : 18
     const baseColor = isBrain ? '#2d5a40' : (node.color || '#b87333')
 
     const geo = new THREE.SphereGeometry(r, 32, 32)
     const mat = new THREE.MeshPhongMaterial({
       color: baseColor,
       transparent: true,
-      opacity: isBrain ? 0.88 : 0.82,
+      opacity: 0.94,
       emissive: baseColor,
-      emissiveIntensity: isBrain ? 0.4 : 0.06,
+      emissiveIntensity: isBrain ? 0.32 : 0.06,
       depthWrite: false,
       shininess: 30,
     })
@@ -267,27 +272,25 @@ function makeNodeFactory(isConnected) {
 
     const FONT = "'Cormorant Garamond', serif"
 
-    /* Name */
-    const nameT = new SpriteText(node.name, isBrain ? 5 : 4)
-    nameT.color = '#f4efe6'
+    const nameT = new SpriteText(node.name, isBrain ? 4.8 : 4.2)
+    nameT.color = '#f6f1e8'
     nameT.fontFace = FONT
     nameT.fontWeight = '600'
     nameT.backgroundColor = false
     nameT.material.depthTest = false
     nameT.renderOrder = 999
-    nameT.position.y = isBrain ? 5 : 3.5
+    nameT.position.y = isBrain ? 6 : 4.5
     group.add(nameT)
 
-    /* Short description */
     if (node.sub) {
-      const subT = new SpriteText(node.sub, isBrain ? 2.4 : 1.9)
-      subT.color = '#d6b896'
+      const subT = new SpriteText(node.sub, isBrain ? 2.6 : 2.3)
+      subT.color = '#e6c9a3'
       subT.fontFace = FONT
       subT.fontWeight = '500'
       subT.backgroundColor = false
       subT.material.depthTest = false
       subT.renderOrder = 999
-      subT.position.y = isBrain ? -4 : -3
+      subT.position.y = isBrain ? -5 : -3.5
       group.add(subT)
     }
 
@@ -299,9 +302,8 @@ function BuildSection() {
   const [connected, setConnected] = useState(false)
   const containerRef = useRef(null)
   const graphRef = useRef(null)
-  const connectedRef = useRef(false)
 
-  /* Initialise the 3D force graph once */
+  /* Initialise the 3D graph once — static layout, no auto-rotation */
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
@@ -313,53 +315,40 @@ function BuildSection() {
       .height(h)
       .showNavInfo(false)
       .nodeVal(n => n.val)
-      .nodeThreeObject(makeNodeFactory(false))
+      .nodeThreeObject(makeNodeFactory())
       .onNodeClick(node => {
         if (node.group === 'brain') return
-        /* Rotate the whole system so the clicked node faces the camera */
-        graph.controls().autoRotate = false
+        /* gentle orbit so the clicked node fronts the camera (quirk only) */
         const nx = node.x || 0, ny = node.y || 0, nz = node.z || 0
         const r = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1
-        const ux = nx / r, uy = ny / r, uz = nz / r
         const dist = 150
         graph.cameraPosition(
-          { x: -ux * dist, y: -uy * dist * 0.5 + 15, z: -uz * dist },
+          { x: -nx / r * dist, y: -ny / r * dist * 0.4 + 12, z: -nz / r * dist },
           { x: nx * 0.5, y: ny * 0.5, z: nz * 0.5 },
-          1000
+          900
         )
       })
-      .onBackgroundClick(() => {
-        graph.controls().autoRotate = true
-        graph.zoomToFit(800, 50)
-      })
-      .linkColor(() => 'rgba(90,138,106,0.3)')
-      .linkWidth(1)
+      .onBackgroundClick(() => graph.zoomToFit(800, 60))
+      .linkColor(() => 'rgba(90,138,106,0.35)')
+      .linkWidth(1.2)
       .linkDirectionalParticles(0)
       .linkDirectionalParticleSpeed(0.004)
       .linkDirectionalParticleWidth(1.8)
       .linkDirectionalParticleColor(() => '#8fc9a0')
-      .d3AlphaDecay(0.02)
-      .d3VelocityDecay(0.3)
       .graphData({ nodes: [...SILO_NODES], links: [] })
 
-    /* Keep nodes tightly clustered (weak repulsion + strong centre pull) */
-    graph.d3Force('charge').strength(-15)
-    graph.d3Force('center').strength(1.0)
-    graph.d3Force('link').distance(35)
-
-    graph.controls().autoRotate = true
-    graph.controls().autoRotateSpeed = 0.15
+    graph.controls().autoRotate = false
     graph.controls().enableDamping = true
 
-    /* Zoom to fit all nodes once settled */
-    setTimeout(() => graph.zoomToFit(800, 60), 1200)
+    /* Frame everything up front — no interaction needed to read */
+    setTimeout(() => graph.zoomToFit(800, 60), 600)
 
-    /* Re-render nodes once the serif webfont is loaded (canvas text) */
+    /* Re-render once the serif webfont is loaded (canvas text) */
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         const g = graphRef.current
         if (g) {
-          g.nodeThreeObject(makeNodeFactory(connectedRef.current))
+          g.nodeThreeObject(makeNodeFactory())
           const d = g.graphData()
           g.graphData({ nodes: [...d.nodes], links: [...d.links] })
         }
@@ -382,12 +371,10 @@ function BuildSection() {
     }
   }, [])
 
-  /* Toggle: connect / disconnect — brain only appears with EBN */
+  /* Toggle: brain appears/disappears — silos stay in place (barely move) */
   useEffect(() => {
-    connectedRef.current = connected
     const g = graphRef.current
     if (!g) return
-    g.nodeThreeObject(makeNodeFactory(connected))
     if (connected) {
       g.graphData({ nodes: [...SILO_NODES, BRAIN_NODE], links: [...GRAPH_LINKS] })
       g.linkDirectionalParticles(2)
@@ -395,7 +382,7 @@ function BuildSection() {
       g.graphData({ nodes: [...SILO_NODES], links: [] })
       g.linkDirectionalParticles(0)
     }
-    setTimeout(() => g.zoomToFit(800, connected ? 35 : 55), 900)
+    setTimeout(() => g.zoomToFit(800, 60), 500)
   }, [connected])
 
   return (
