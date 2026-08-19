@@ -242,24 +242,27 @@ function BuildSection() {
     if (!container || !svg) return
 
     const draw = () => {
-      const cr = container.getBoundingClientRect()
-      if (cr.width < 20) return
-      svg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`)
-      svg.setAttribute('width', cr.width)
-      svg.setAttribute('height', cr.height)
+      // Use offset* (layout) values rather than getBoundingClientRect so the SVG
+      // stays in sync when the whole diagram is CSS-scaled on mobile. The brain
+      // and silos use transform: translate(-50%,-50%), so their visual centre is
+      // exactly offsetLeft/offsetTop.
+      const cw = container.offsetWidth
+      const ch = container.offsetHeight
+      if (cw < 20) return
+      svg.setAttribute('viewBox', `0 0 ${cw} ${ch}`)
+      svg.setAttribute('width', cw)
+      svg.setAttribute('height', ch)
 
       svg.innerHTML = ''
 
       const brain = container.querySelector('.brain-node')
       if (!brain) return
-      const br = brain.getBoundingClientRect()
-      const bx = br.left - cr.left + br.width / 2
-      const by = br.top - cr.top + br.height / 2
+      const bx = brain.offsetLeft
+      const by = brain.offsetTop
 
       container.querySelectorAll('.silo-node').forEach(el => {
-        const er = el.getBoundingClientRect()
-        const ex = er.left - cr.left + er.width / 2
-        const ey = er.top - cr.top + er.height / 2
+        const ex = el.offsetLeft
+        const ey = el.offsetTop
         const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
         line.setAttribute('x1', ex)
         line.setAttribute('y1', ey)
@@ -275,6 +278,27 @@ function BuildSection() {
     window.addEventListener('resize', draw)
     return () => window.removeEventListener('resize', draw)
   }, [connected])
+
+  /* On phones, keep the exact desktop ring layout and zoom it out to fit the
+     screen width (instead of reflowing into a stacked list). The CSS sets the
+     flow-wrap to a fixed 1000px stage on mobile; here we scale it down to fit. */
+  useEffect(() => {
+    const container = flowRef.current
+    if (!container) return
+    const applyScale = () => {
+      if (window.innerWidth > 640) {
+        container.style.transform = ''
+        return
+      }
+      const naturalW = 1000
+      const avail = window.innerWidth - 64
+      const scale = Math.min(1, Math.max(0.2, avail / naturalW))
+      container.style.transform = `scale(${scale})`
+    }
+    applyScale()
+    window.addEventListener('resize', applyScale)
+    return () => window.removeEventListener('resize', applyScale)
+  }, [])
 
   return (
     <section className="build-section reveal">

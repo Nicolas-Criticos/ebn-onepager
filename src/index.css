@@ -698,25 +698,16 @@ footer {
   transition: opacity 0.4s;
 }
 
-/* Mobile: stack vertically, hide SVG lines */
+/* Mobile: keep the exact desktop ring layout and zoom out to fit the screen */
 @media (max-width: 640px) {
   .flow-wrap {
-    height: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 0;
+    width: 1000px;
+    height: 560px;
+    margin: 10px 0 0 -500px;
+    left: 50%;
+    transform-origin: top center;
   }
-  .flow-svg { display: none; }
-  .brain-node {
-    position: relative; left: auto; top: auto; transform: none;
-    width: 100%; max-width: 340px; height: auto; min-height: 150px;
-    margin: 0 auto; border-radius: 14px;
-  }
-  .silo-node {
-    position: relative; left: auto; top: auto; transform: none;
-    width: 100%; max-width: 340px; margin: 0 auto;
-  }
+  .flow-svg { display: block; }
 }
 
 /* REVEAL */
