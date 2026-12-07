@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-const MAIL = 'mailto:nicolas.criticos98@gmail.com?subject=Book a Call — EBN'
+const MAIL = 'mailto:nicolas@engineeredbynature.earth?subject=Book a Call — EBN'
 
 /* ─── Organic Futurism Canvas ─── */
 function CanvasBg() {
@@ -525,7 +525,7 @@ export default function App() {
           </a>
           <p className="cta-email">
             Or reach out directly at{' '}
-            <a href="mailto:nicolas.criticos98@gmail.com">nicolas.criticos98@gmail.com</a>
+            <a href="mailto:nicolas@engineeredbynature.earth">nicolas@engineeredbynature.earth</a>
           </p>
         </div>
       </section>
